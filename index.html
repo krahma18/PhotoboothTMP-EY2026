@@ -79,6 +79,7 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
     text-shadow:0 0 6px #fff,0 0 16px var(--primary),0 0 34px var(--primary)}
   .hero h2 span{color:var(--yellow);text-shadow:0 0 6px #fff3b0,0 0 18px #ff9a1f,0 0 36px #ff5a1f}
   .hero p{margin:0 auto 18px;color:#d9c9ff;font-size:14px;max-width:340px}
+  .hero .go{max-width:340px;margin:0 auto;min-height:64px;font:900 17px Orbitron,Poppins,sans-serif;letter-spacing:1px;display:flex}
   .choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:380px;margin:0 auto}
   .pick{flex-direction:column;min-height:132px;gap:8px;border-radius:20px;border:2px solid var(--cyan);background:rgba(25,230,255,.08);
     box-shadow:0 0 16px rgba(25,230,255,.35),inset 0 0 16px rgba(25,230,255,.12);color:#fff;padding:12px 8px}
@@ -169,6 +170,9 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
     .zoomrow{margin:0}
     .camopen{margin:0}
   }
+  .rot{display:none;position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:3;max-width:92vw;text-align:center;pointer-events:none;
+    background:rgba(255,63,164,.92);color:#fff;font:700 13px Poppins,sans-serif;padding:8px 14px;border-radius:99px;box-shadow:0 0 16px rgba(255,63,164,.7)}
+  @media (orientation:portrait) and (pointer:coarse){ .rot{display:block} }
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
   /* ===== hasil ===== */
@@ -260,15 +264,12 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
     </div>
     <div class="kicker">BACK TO THE 80s</div>
     <h2>Simpan Moment<br><span>End Year 2026</span></h2>
-    <p>Abadikan serunya malam ini bersama teman-temanmu. Mau berapa foto?</p>
-    <div class="choose">
-      <button class="pick" id="btnOne"><svg><use href="#one"/></svg><b>1 FOTO</b><small>satu foto tegak</small></button>
-      <button class="pick" id="btnTwo"><svg><use href="#two"/></svg><b>2 FOTO</b><small>atas &amp; bawah</small></button>
-    </div>
+    <p>Abadikan serunya malam ini bersama teman-temanmu. Kamu akan diminta mengambil 2 foto mendatar.</p>
+    <button class="primary go" id="btnStart">MULAI · 2 FOTO</button>
     <div id="cfgWarn" class="msg err hidden" style="max-width:340px;margin:12px auto 0;text-align:left"></div>
-    <div class="how"><span>1 · Pilih jumlah foto</span><span>2 · Pilih frame</span><span>3 · Cetak / Email</span></div>
+    <div class="how"><span>1 · Ambil 2 foto</span><span>2 · Pilih frame</span><span>3 · Cetak / Email</span></div>
     <div class="stripe"></div>
-    <div class="small" style="text-align:center;opacity:.6">versi 3 Des · 3</div>
+    <div class="small" style="text-align:center;opacity:.6">versi 3 Des · 4</div>
   </div>
 </section>
 
@@ -277,7 +278,8 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
   <div class="camfs">
     <video id="video" class="hidden" autoplay playsinline muted></video>
     <div class="ph" id="ph"><svg viewBox="0 0 120 112"><use href="#rcam"/></svg><span id="phTxt">Menyalakan kamera…</span></div>
-    <div class="guide p" id="guide"></div>
+    <div class="guide" id="guide"></div>
+    <div class="rot" id="rotHint">↻ Putar HP ke mendatar agar foto penuh layar</div>
     <div class="count hidden" id="count"></div>
     <div class="flash" id="flash"></div>
 
@@ -584,11 +586,25 @@ var QR = (function () {
   const frameImg = {};
 
   const cfg = window.PHOTOBOOTH_CONFIG || {};
-  const S = { n:1, crop:[null,null], mirrorOn:true, deviceId:'', step:0, frame:FRAME_KEYS[0], raw:[null,null], mirror:[false,false], shots:[null,null], target:0,
+  const S = { n:2, crop:[null,null], mirrorOn:true, deviceId:'', step:0, frame:FRAME_KEYS[0], raw:[null,null], mirror:[false,false], shots:[null,null], target:0,
               committed:null, committing:null, printed:false, facing:'user', stream:null, busy:false,
               compositeUrl:null, printArmed:false };
 
   /* ---------- util UI ---------- */
+  // Kamera: layar penuh + kunci mendatar (jalan di Android Chrome; iPhone tidak mendukung -> pakai petunjuk putar HP)
+  function enterFull(){
+    try{ const el = document.documentElement;
+      if(el.requestFullscreen && !document.fullscreenElement){
+        const p = el.requestFullscreen({ navigationUI:'hide' });
+        const lock = () => { try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+        if(p && p.then) p.then(lock).catch(()=>{}); else lock();
+      }
+    }catch(e){}
+  }
+  function leaveFull(){
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+    try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }catch(e){}
+  }
   function go(n){
     S.step = n;
     document.querySelectorAll('.screen').forEach(e => e.classList.remove('active'));
@@ -596,7 +612,7 @@ var QR = (function () {
     $('hdr').classList.toggle('hidden', n === 0 || n === 1);
     document.body.classList.toggle('camopen', n === 1);
     [...$('steps').children].forEach((e,i)=> e.classList.toggle('on', i < n));
-    if(n !== 1) stopCam(); else openCam();
+    if(n !== 1){ stopCam(); leaveFull(); } else openCam();
     window.scrollTo({top:0,behavior:'smooth'});
   }
   function msg(id, type, text){
@@ -832,7 +848,6 @@ var QR = (function () {
   function retake(i){ S.shots[i] = null; S.raw[i] = null; S.crop[i] = null; S.target = i; msg('msgCap'); refreshCapUI(); }
   function refreshCapUI(){
     const n = S.n, all = S.shots.slice(0,n).every(Boolean), live = !!S.stream;
-    $('guide').classList.toggle('p', n === 1);
     $('capTitle').textContent = all ? (n === 1 ? 'Foto siap ✓' : 'Dua foto siap ✓') : (n === 1 ? 'Ambil 1 foto' : 'Foto ' + (S.target+1) + ' dari 2');
     $('capSub').textContent = all ? 'Lanjut lihat hasil, atau ulang fotonya.' : (n === 1 ? 'Posisikan diri di dalam kotak.' : 'Miringkan HP ke samping, posisikan di kotak.');
     $('shootTxt').textContent = all ? 'Foto lengkap ✓' : ('Ambil Foto' + (n === 2 ? ' ' + (S.target+1) : '') + (live ? ' (3 detik)' : ''));
@@ -939,7 +954,7 @@ var QR = (function () {
     }
   }
   function newSession(){
-    S.raw = [null,null]; S.crop = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; S.n = 1;
+    S.raw = [null,null]; S.crop = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; S.n = 2;
     S.committed = null; S.printed = false; S.compositeUrl = null; S.frame = FRAME_KEYS[0];
     disarmPrint(); setBtn($('btnPrint'), false, '');
     $('frameCard').classList.remove('hidden'); $('qrCard').classList.add('hidden'); $('rowNew').classList.add('hidden');
@@ -953,12 +968,11 @@ var QR = (function () {
   const cfgOk = /^https:\/\/script\.google\.com\/.+\/exec$/.test(cfg.API_URL || '') && !!cfg.API_KEY;
   if(!cfgOk){
     msg('cfgWarn','err','config.js belum diisi: tempel URL Web app Apps Script (berakhiran /exec) di API_URL.');
-    $('btnOne').disabled = true; $('btnTwo').disabled = true;
+    $('btnStart').disabled = true;
   }
   refreshCapUI();
-  function begin(n){ S.n = n; S.crop = [null,null]; S.raw = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; msg('msgCap'); refreshCapUI(); go(1); }
-  $('btnOne').onclick = () => begin(1);
-  $('btnTwo').onclick = () => begin(2);
+  function begin(n){ enterFull(); S.n = n; S.crop = [null,null]; S.raw = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; msg('msgCap'); refreshCapUI(); go(1); }
+  $('btnStart').onclick = () => begin(2);
   $('btnBack1').onclick = () => go(0);
   $('btnCam').onclick = openCam;
   $('camSel').onchange = e => { S.deviceId = e.target.value; store.set('pb_cam', S.deviceId); openCam(); };
