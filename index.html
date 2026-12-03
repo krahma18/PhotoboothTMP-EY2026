@@ -125,10 +125,10 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
   .camfs video.mirror{transform:scaleX(-1)}
   .camfs .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#b9a7ea;font-size:14px;padding:16px}
   .camfs .ph svg{width:90px;height:84px}
-  .guide{position:absolute;left:50%;top:calc(50% - 55px);transform:translate(-50%,-50%);border-radius:16px;pointer-events:none;
-    border:2px solid var(--cyan);box-shadow:0 0 0 200vmax rgba(8,0,24,.6),0 0 18px rgba(25,230,255,.7),inset 0 0 14px rgba(25,230,255,.35);
-    aspect-ratio:3/2;width:min(94vw,calc((100dvh - 250px)*1.5))}
-  .guide.p{aspect-ratio:3/4;width:min(94vw,calc((100dvh - 250px)*.75))}
+  .guide{position:absolute;left:50%;top:calc(50% - 45px);transform:translate(-50%,-50%);border-radius:16px;pointer-events:none;
+    border:2px solid var(--cyan);box-shadow:0 0 0 200vmax rgba(8,0,24,.28),0 0 14px rgba(25,230,255,.7);
+    aspect-ratio:3/2;width:min(98vw,calc((100dvh - 230px)*1.5))}
+  .guide.p{aspect-ratio:3/4;width:min(98vw,calc((100dvh - 230px)*.75))}
   .camfs .count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 140px Orbitron,Poppins,sans-serif;color:#fff;text-shadow:0 0 20px var(--primary),0 0 50px var(--primary);pointer-events:none}
   .camfs .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
   .camfs .flash.go{animation:fl .5s ease-out}
@@ -153,6 +153,22 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
   .shutter{width:80px;height:80px;min-height:80px;border-radius:50%;flex:none;padding:0;border:4px solid #fff;
     background:linear-gradient(135deg,var(--primary),var(--primary2));box-shadow:0 0 22px rgba(255,63,164,.7)}
   .shutter svg{width:40px;height:38px}
+  .zoomrow{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#fff;font:700 18px Poppins,sans-serif}
+  .zoomrow input{flex:1;accent-color:var(--primary);height:28px}
+  /* HP mendatar: tombol pindah ke sisi kanan supaya area foto selebar mungkin */
+  @media (orientation:landscape) and (max-height:620px){
+    .guide{top:50%;left:calc(50% - 80px);width:min(calc(100vw - 180px),calc((100dvh - 16px)*1.5))}
+    .guide.p{width:min(calc(100vw - 180px),calc((100dvh - 16px)*.75))}
+    .topbar{right:170px}
+    .topbar .ttl span{display:none}
+    .bottom{left:auto;top:0;width:170px;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:8px;
+      background:linear-gradient(270deg,rgba(8,0,24,.9) 75%,transparent)}
+    .bottom .tiles{order:3;margin:0}
+    .ctrl{grid-template-columns:1fr;justify-items:center;gap:8px}
+    .ctrl .shutter{order:-1}.ctrl .side{width:100%}
+    .zoomrow{margin:0}
+    .camopen{margin:0}
+  }
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
   /* ===== hasil ===== */
@@ -274,6 +290,7 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
       <div id="msgCap" class="msg hidden"></div>
       <div class="tiles" id="tiles"></div>
       <button id="btnCam" class="hidden camopen">Buka Kamera</button>
+      <div class="zoomrow hidden" id="zoomRow"><span>−</span><input type="range" id="zoom" aria-label="Zoom"><span>+</span></div>
       <div class="ctrl">
         <label class="btn side" id="fileLbl" for="fileIn">Pilih file</label>
         <input type="file" id="fileIn" accept="image/*" capture="user" class="hidden">
@@ -684,7 +701,7 @@ var QR = (function () {
     }
   }
   function videoConstraints(deviceId){
-    const c = { width:{ideal:1920}, height:{ideal:1080}, aspectRatio:{ideal:16/9} };   // 16:9; dipotong tengah sesuai jendela frame
+    const c = { width:{ideal:1920}, height:{ideal:1440}, aspectRatio:{ideal:4/3} };   // 16:9; dipotong tengah sesuai jendela frame
     if(deviceId) c.deviceId = { exact:deviceId }; else c.facingMode = { ideal:S.facing };
     return c;
   }
@@ -729,6 +746,7 @@ var QR = (function () {
     const v = $('video'); v.srcObject = S.stream;
     const tr = S.stream.getVideoTracks()[0], st = (tr && tr.getSettings) ? tr.getSettings() : {};
     S.deviceId = st.deviceId || want || '';
+    setupZoom(tr);
     // Cermin otomatis: kamera depan/webcam dicerminkan, kamera belakang tidak
     const lbl = (tr && tr.label) || '';
     S.mirrorOn = st.facingMode ? st.facingMode !== 'environment' : !/back|rear|belakang|environment/i.test(lbl);
@@ -737,6 +755,18 @@ var QR = (function () {
     applyMirror();
     await fillCams();     // label kamera baru tersedia setelah izin diberikan
     refreshCapUI();
+  }
+  // Slider zoom (hanya muncul bila kamera mendukung); mulai dari paling lebar (zoom out)
+  function setupZoom(tr){
+    const row = $('zoomRow'); row.classList.add('hidden');
+    try{
+      const cap = tr && tr.getCapabilities ? tr.getCapabilities() : null;
+      if(cap && cap.zoom && cap.zoom.max > cap.zoom.min){
+        const z = $('zoom'); z.min = cap.zoom.min; z.max = cap.zoom.max; z.step = cap.zoom.step || 0.1; z.value = cap.zoom.min;
+        tr.applyConstraints({ advanced:[{ zoom:cap.zoom.min }] }).catch(() => {});
+        row.classList.remove('hidden');
+      }
+    }catch(e){}
   }
   function stopCam(silent){
     if(S.stream){ S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
@@ -932,6 +962,7 @@ var QR = (function () {
   $('btnCam').onclick = openCam;
   $('camSel').onchange = e => { S.deviceId = e.target.value; store.set('pb_cam', S.deviceId); openCam(); };
   $('btnShoot').onclick = shoot;
+  $('zoom').oninput = e => { const tr = S.stream && S.stream.getVideoTracks()[0]; if(tr) tr.applyConstraints({ advanced:[{ zoom:+e.target.value }] }).catch(() => {}); };
   $('fileIn').onchange = onFile;
   $('btnReview').onclick = toResult;
   $('btnBack2').onclick = () => { if(!S.committed) go(1); };
