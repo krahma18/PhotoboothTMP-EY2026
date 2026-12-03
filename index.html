@@ -116,6 +116,45 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
   select option{color:#111}
   .tile button{position:absolute;right:6px;bottom:6px;min-height:32px;flex:none;padding:0 10px;font-size:12px;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;border:0}
 
+
+  /* ===== ambil foto: layar penuh ===== */
+  body.camopen{overflow:hidden}
+  #s1.active{position:fixed;inset:0;z-index:50;background:#000}
+  .camfs{position:absolute;inset:0;width:100%;height:100dvh;overflow:hidden;background:#05010f}
+  .camfs video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .camfs video.mirror{transform:scaleX(-1)}
+  .camfs .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#b9a7ea;font-size:14px;padding:16px}
+  .camfs .ph svg{width:90px;height:84px}
+  .guide{position:absolute;left:50%;top:calc(50% - 55px);transform:translate(-50%,-50%);border-radius:16px;pointer-events:none;
+    border:2px solid var(--cyan);box-shadow:0 0 0 200vmax rgba(8,0,24,.6),0 0 18px rgba(25,230,255,.7),inset 0 0 14px rgba(25,230,255,.35);
+    aspect-ratio:3/2;width:min(94vw,calc((100dvh - 250px)*1.5))}
+  .guide.p{aspect-ratio:3/4;width:min(94vw,calc((100dvh - 250px)*.75))}
+  .camfs .count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 140px Orbitron,Poppins,sans-serif;color:#fff;text-shadow:0 0 20px var(--primary),0 0 50px var(--primary);pointer-events:none}
+  .camfs .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  .camfs .flash.go{animation:fl .5s ease-out}
+  @keyframes fl{0%{opacity:.95}100%{opacity:0}}
+  .topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;
+    background:linear-gradient(180deg,rgba(8,0,24,.85),transparent)}
+  .topbar .ttl{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+  .topbar .ttl b{font:900 15px Orbitron,Poppins,sans-serif;color:#fff;text-shadow:0 0 8px rgba(255,63,164,.8)}
+  .topbar .ttl span{font-size:11px;color:#cdbdf5}
+  .topbar #camRow{max-width:42%}
+  .topbar select{min-height:40px;font-size:12px;background:rgba(8,0,24,.7)}
+  .round{flex:none;width:44px;min-height:44px;height:44px;padding:0;border-radius:50%;font-size:20px;background:rgba(8,0,24,.7);color:#fff;border-color:rgba(255,255,255,.4)}
+  .bottom{position:absolute;left:0;right:0;bottom:0;padding:24px 14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(8,0,24,.92) 55%,transparent)}
+  .bottom .msg{margin:0 0 10px}
+  .bottom .tiles{display:flex;gap:8px;justify-content:center;margin:0 0 10px}
+  .bottom .tile{width:64px;aspect-ratio:3/2;margin:0;border-radius:10px;font-size:11px;flex:none}
+  .bottom .tiles.one .tile{width:48px;aspect-ratio:3/4}
+  .bottom .tile button{min-height:22px;right:3px;bottom:3px;padding:0 6px;font-size:10px;border-radius:7px}
+  .camopen{width:100%;min-height:44px;font-size:14px;margin-bottom:10px}
+  .ctrl{display:grid;grid-template-columns:1fr 84px 1fr;align-items:center;gap:10px}
+  .ctrl .side{min-height:48px;font-size:13px;padding:0 8px;flex:none}
+  .shutter{width:80px;height:80px;min-height:80px;border-radius:50%;flex:none;padding:0;border:4px solid #fff;
+    background:linear-gradient(135deg,var(--primary),var(--primary2));box-shadow:0 0 22px rgba(255,63,164,.7)}
+  .shutter svg{width:40px;height:38px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
   /* ===== hasil ===== */
   .res{display:grid;grid-template-columns:1fr;gap:0 18px}
   .strip{display:block;width:min(100%,330px);margin:4px auto 0;border-radius:10px;box-shadow:var(--shadow);aspect-ratio:2/3;background:#ddd}
@@ -216,44 +255,30 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
   </div>
 </section>
 
-<!-- 1. AMBIL FOTO -->
+<!-- 1. AMBIL FOTO (layar penuh) -->
 <section class="screen" id="s1">
-  <div class="card">
-    <div class="capgrid">
-      <div class="a-t">
-        <h2 id="capTitle">Foto 1</h2>
-        <p class="sub" id="capSub"></p>
-      </div>
-      <div class="a-s">
-        <div class="stage p" id="stage">
-          <video id="video" class="hidden" autoplay playsinline muted></video>
-          <div class="ph" id="ph"><svg viewBox="0 0 120 112"><use href="#rcam"/></svg><span id="phTxt">Menyalakan kamera…</span></div>
-          <div class="count hidden" id="count"></div>
-          <div class="flash" id="flash"></div>
-        </div>
-      </div>
-      <div class="a-c">
-        <div class="row">
-          <button class="primary" id="btnShoot" disabled><svg viewBox="0 0 120 112" style="width:30px;height:28px"><use href="#rcam"/></svg><span id="shootTxt">Ambil Foto 1</span></button>
-        </div>
-        <div class="row hidden" id="camRow"><select id="camSel" aria-label="Pilih kamera"></select></div>
-        <div class="row">
-          <button id="btnCam" class="hidden" style="min-height:46px;font-size:13px">Buka Kamera</button>
-          <button id="btnMirror" style="min-height:46px;font-size:13px">Cermin: aktif</button>
-          <button id="btnFacing" class="hidden" style="min-height:46px;font-size:13px">Kamera: depan</button>
-        </div>
-        <div class="row">
-          <label class="btn" id="fileLbl" for="fileIn" style="min-height:44px;font-size:12px">Kamera HP / pilih file foto</label>
-          <input type="file" id="fileIn" accept="image/*" capture="user" class="hidden">
-        </div>
-        <div id="msgCap" class="msg hidden"></div>
-      </div>
-      <div class="a-ti"><div class="tiles" id="tiles"></div></div>
-      <div class="a-n">
-        <div class="row">
-          <button id="btnBack1">← Kembali</button>
-          <button class="primary" id="btnReview" disabled>Lihat Hasil →</button>
-        </div>
+  <div class="camfs">
+    <video id="video" class="hidden" autoplay playsinline muted></video>
+    <div class="ph" id="ph"><svg viewBox="0 0 120 112"><use href="#rcam"/></svg><span id="phTxt">Menyalakan kamera…</span></div>
+    <div class="guide p" id="guide"></div>
+    <div class="count hidden" id="count"></div>
+    <div class="flash" id="flash"></div>
+
+    <div class="topbar">
+      <button class="round" id="btnBack1" aria-label="Kembali">←</button>
+      <div class="ttl"><b id="capTitle">Ambil foto</b><span id="capSub"></span></div>
+      <div id="camRow" class="hidden"><select id="camSel" aria-label="Pilih kamera"></select></div>
+    </div>
+
+    <div class="bottom">
+      <div id="msgCap" class="msg hidden"></div>
+      <div class="tiles" id="tiles"></div>
+      <button id="btnCam" class="hidden camopen">Buka Kamera</button>
+      <div class="ctrl">
+        <label class="btn side" id="fileLbl" for="fileIn">Pilih file</label>
+        <input type="file" id="fileIn" accept="image/*" capture="user" class="hidden">
+        <button class="shutter" id="btnShoot" disabled aria-label="Ambil foto"><svg viewBox="0 0 120 112"><use href="#rcam"/></svg><span id="shootTxt" class="sr">Ambil Foto</span></button>
+        <button class="primary side" id="btnReview" disabled>Lihat Hasil →</button>
       </div>
     </div>
   </div>
@@ -541,7 +566,7 @@ var QR = (function () {
   const frameImg = {};
 
   const cfg = window.PHOTOBOOTH_CONFIG || {};
-  const S = { n:1, mirrorOn:true, deviceId:'', step:0, frame:FRAME_KEYS[0], raw:[null,null], mirror:[false,false], shots:[null,null], target:0,
+  const S = { n:1, crop:[null,null], mirrorOn:true, deviceId:'', step:0, frame:FRAME_KEYS[0], raw:[null,null], mirror:[false,false], shots:[null,null], target:0,
               committed:null, committing:null, printed:false, facing:'user', stream:null, busy:false,
               compositeUrl:null, printArmed:false };
 
@@ -550,7 +575,8 @@ var QR = (function () {
     S.step = n;
     document.querySelectorAll('.screen').forEach(e => e.classList.remove('active'));
     $('s'+n).classList.add('active');
-    $('hdr').classList.toggle('hidden', n === 0);
+    $('hdr').classList.toggle('hidden', n === 0 || n === 1);
+    document.body.classList.toggle('camopen', n === 1);
     [...$('steps').children].forEach((e,i)=> e.classList.toggle('on', i < n));
     if(n !== 1) stopCam(); else openCam();
     window.scrollTo({top:0,behavior:'smooth'});
@@ -597,11 +623,15 @@ var QR = (function () {
     return i === 0 ? { x:wn.x-PAD, y:wn.y-PAD, w:wn.w+2*PAD, h:h2+PAD } : { x:wn.x-PAD, y:wn.y+h2+GAP, w:wn.w+2*PAD, h:h2+PAD };
   }
   // Gambar raw dengan crop tengah (cover) ke kotak tujuan; mirror bila diminta
-  function drawCover(ctx, raw, mirror, x, y, w, h){
-    const s = Math.max(w/raw.width, h/raw.height), dw = raw.width*s, dh = raw.height*s;
+  function drawCover(ctx, raw, mirror, x, y, w, h, crop){
+    let sx = 0, sy = 0, sw = raw.width, sh = raw.height;
+    if(crop){ sx = crop.x*raw.width; sy = crop.y*raw.height; sw = crop.w*raw.width; sh = crop.h*raw.height; }
+    const k = Math.max(w/sw, h/sh), cw = w/k, ch = h/k;
+    sx += (sw-cw)/2; sy += (sh-ch)/2;
+    sx = Math.max(0, Math.min(raw.width-cw, sx)); sy = Math.max(0, Math.min(raw.height-ch, sy));
     ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-    if(mirror){ ctx.translate(x+w, 0); ctx.scale(-1,1); ctx.drawImage(raw, (w-dw)/2, y+(h-dh)/2, dw, dh); }
-    else ctx.drawImage(raw, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+    if(mirror){ ctx.translate(x+w, y); ctx.scale(-1,1); ctx.drawImage(raw, sx, sy, cw, ch, 0, 0, w, h); }
+    else ctx.drawImage(raw, sx, sy, cw, ch, x, y, w, h);
     ctx.restore();
   }
   // Foto di bawah, frame (jendela transparan) di atas. scale<1 untuk thumbnail.
@@ -616,7 +646,7 @@ var QR = (function () {
     for(let i=0;i<S.n;i++){
       if(!S.raw[i]) continue;
       const r = slotRect(wn, i);
-      drawCover(ctx, S.raw[i], S.mirror[i], r.x, r.y, r.w, r.h);
+      drawCover(ctx, S.raw[i], S.mirror[i], r.x, r.y, r.w, r.h, S.crop[i]);
     }
     if(frameImg[key]) ctx.drawImage(frameImg[key], 0, 0, W, H);
   }
@@ -660,7 +690,6 @@ var QR = (function () {
   }
   function applyMirror(){
     $('video').classList.toggle('mirror', S.mirrorOn);
-    $('btnMirror').textContent = 'Cermin: ' + (S.mirrorOn ? 'aktif' : 'mati');
   }
   async function fillCams(){
     try{
@@ -700,6 +729,9 @@ var QR = (function () {
     const v = $('video'); v.srcObject = S.stream;
     const tr = S.stream.getVideoTracks()[0], st = (tr && tr.getSettings) ? tr.getSettings() : {};
     S.deviceId = st.deviceId || want || '';
+    // Cermin otomatis: kamera depan/webcam dicerminkan, kamera belakang tidak
+    const lbl = (tr && tr.label) || '';
+    S.mirrorOn = st.facingMode ? st.facingMode !== 'environment' : !/back|rear|belakang|environment/i.test(lbl);
     if(S.deviceId && !IS_MOBILE) store.set('pb_cam', S.deviceId);
     v.classList.remove('hidden'); $('ph').classList.add('hidden');
     applyMirror();
@@ -719,8 +751,21 @@ var QR = (function () {
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     return c;
   }
-  function setShot(i, raw, mirror){
-    S.raw[i] = raw; S.mirror[i] = mirror; S.shots[i] = true;
+  // Area yang terlihat di kotak panduan -> pecahan dari frame mentah (sama persis dengan yang dilihat tamu)
+  function cropFromGuide(v){
+    try{
+      const vr = v.getBoundingClientRect(), g = $('guide').getBoundingClientRect();
+      const vw = v.videoWidth, vh = v.videoHeight, sv = Math.max(vr.width/vw, vr.height/vh);
+      const offX = vr.left + (vr.width - vw*sv)/2, offY = vr.top + (vr.height - vh*sv)/2;
+      let x = (g.left-offX)/sv, y = (g.top-offY)/sv, w = g.width/sv, h = g.height/sv;
+      if(S.mirrorOn) x = vw - (x + w);
+      x = Math.max(0, x); y = Math.max(0, y); w = Math.min(w, vw-x); h = Math.min(h, vh-y);
+      if(w < 50 || h < 50) return null;
+      return { x:x/vw, y:y/vh, w:w/vw, h:h/vh };
+    }catch(e){ return null; }
+  }
+  function setShot(i, raw, mirror, crop){
+    S.raw[i] = raw; S.mirror[i] = mirror; S.crop[i] = crop || null; S.shots[i] = true;
   }
   async function shoot(){
     if(S.busy || !S.stream) return;
@@ -731,7 +776,7 @@ var QR = (function () {
     for(let n=3;n>=1;n--){ c.textContent = n; await sleep(1000); }
     c.classList.add('hidden');
     const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
-    setShot(S.target, toRaw(v, v.videoWidth, v.videoHeight), S.mirrorOn);
+    setShot(S.target, toRaw(v, v.videoWidth, v.videoHeight), S.mirrorOn, cropFromGuide(v));
     S.busy = false; nextTarget(); refreshCapUI();
   }
   function onFile(e){
@@ -753,20 +798,16 @@ var QR = (function () {
     const i = S.shots.slice(0,S.n).findIndex(x => !x);
     S.target = i === -1 || i >= S.n ? S.target : i;
   }
-  function retake(i){ S.shots[i] = null; S.raw[i] = null; S.target = i; msg('msgCap'); refreshCapUI(); }
+  function retake(i){ S.shots[i] = null; S.raw[i] = null; S.crop[i] = null; S.target = i; msg('msgCap'); refreshCapUI(); }
   function refreshCapUI(){
     const n = S.n, all = S.shots.slice(0,n).every(Boolean), live = !!S.stream;
-    $('stage').classList.toggle('p', n === 1);
+    $('guide').classList.toggle('p', n === 1);
     $('capTitle').textContent = all ? (n === 1 ? 'Foto siap ✓' : 'Dua foto siap ✓') : (n === 1 ? 'Ambil 1 foto' : 'Foto ' + (S.target+1) + ' dari 2');
-    $('capSub').textContent = all ? 'Lanjut lihat hasil, atau ulang fotonya.' : (n === 1 ? 'Satu foto tegak (portrait) memenuhi frame.' : 'Dua foto mendatar, disusun atas dan bawah di frame.');
+    $('capSub').textContent = all ? 'Lanjut lihat hasil, atau ulang fotonya.' : (n === 1 ? 'Posisikan diri di dalam kotak.' : 'Miringkan HP ke samping, posisikan di kotak.');
     $('shootTxt').textContent = all ? 'Foto lengkap ✓' : ('Ambil Foto' + (n === 2 ? ' ' + (S.target+1) : '') + (live ? ' (3 detik)' : ''));
     $('btnShoot').disabled = !live || S.busy || all;
     $('btnCam').classList.toggle('hidden', live);
-    $('btnMirror').classList.toggle('hidden', !live);
-    $('btnFacing').classList.toggle('hidden', !IS_MOBILE);
-    $('btnFacing').textContent = 'Kamera: ' + (S.facing === 'user' ? 'depan' : 'belakang');
     $('fileLbl').classList.toggle('off', all || S.busy);
-    $('fileIn').setAttribute('capture', S.facing);
     $('btnReview').disabled = !all || S.busy;
     const box = $('tiles'); box.innerHTML = ''; box.classList.toggle('one', n === 1);
     for(let i=0;i<n;i++){
@@ -774,7 +815,7 @@ var QR = (function () {
       d.className = 'tile' + (i === S.target && !all ? ' cur' : '');
       if(S.raw[i]){
         const t = document.createElement('canvas'); t.width = n === 1 ? 240 : 300; t.height = n === 1 ? 320 : 200;
-        drawCover(t.getContext('2d'), S.raw[i], S.mirror[i], 0, 0, t.width, t.height);
+        drawCover(t.getContext('2d'), S.raw[i], S.mirror[i], 0, 0, t.width, t.height, S.crop[i]);
         const im = document.createElement('img'); im.src = t.toDataURL('image/jpeg', .7); d.append(im);
         const b = document.createElement('button'); b.textContent = 'Ulang';
         b.onclick = () => retake(i); d.append(b);
@@ -867,7 +908,7 @@ var QR = (function () {
     }
   }
   function newSession(){
-    S.raw = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; S.n = 1;
+    S.raw = [null,null]; S.crop = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; S.n = 1;
     S.committed = null; S.printed = false; S.compositeUrl = null; S.frame = FRAME_KEYS[0];
     disarmPrint(); setBtn($('btnPrint'), false, '');
     $('frameCard').classList.remove('hidden'); $('qrCard').classList.add('hidden'); $('rowNew').classList.add('hidden');
@@ -884,14 +925,12 @@ var QR = (function () {
     $('btnOne').disabled = true; $('btnTwo').disabled = true;
   }
   refreshCapUI();
-  function begin(n){ S.n = n; S.raw = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; msg('msgCap'); refreshCapUI(); go(1); }
+  function begin(n){ S.n = n; S.crop = [null,null]; S.raw = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; msg('msgCap'); refreshCapUI(); go(1); }
   $('btnOne').onclick = () => begin(1);
   $('btnTwo').onclick = () => begin(2);
   $('btnBack1').onclick = () => go(0);
   $('btnCam').onclick = openCam;
   $('camSel').onchange = e => { S.deviceId = e.target.value; store.set('pb_cam', S.deviceId); openCam(); };
-  $('btnMirror').onclick = () => { S.mirrorOn = !S.mirrorOn; applyMirror(); };
-  $('btnFacing').onclick = () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; S.deviceId = ''; S.mirrorOn = S.facing === 'user'; openCam(); };
   $('btnShoot').onclick = shoot;
   $('fileIn').onchange = onFile;
   $('btnReview').onclick = toResult;
