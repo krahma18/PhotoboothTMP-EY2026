@@ -273,7 +273,7 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
     <div id="cfgWarn" class="msg err hidden" style="max-width:340px;margin:12px auto 0;text-align:left"></div>
     <div class="how"><span>1 · Ambil 2 foto</span><span>2 · Pilih frame</span><span>3 · Cetak / Email</span></div>
     <div class="stripe"></div>
-    <div class="small" style="text-align:center;opacity:.6">versi 3 Des · 5</div>
+    <div class="small" style="text-align:center;opacity:.6">versi 8 Des · 6</div>
   </div>
 </section>
 
@@ -316,7 +316,7 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
       <div class="card">
         <h2>Hasil foto</h2>
         <canvas id="strip" class="strip"></canvas>
-        <div id="lockInfo" class="msg info">Setelah dicetak atau dikirim ke email, foto otomatis tersimpan dan <b>tidak bisa diubah lagi</b>. Cetak hanya <b>1 kali</b>.</div>
+        <div id="lockInfo" class="msg info">Setelah disimpan atau dicetak, foto masuk ke folder Drive dan <b>tidak bisa diubah lagi</b>. Cetak hanya <b>1 kali</b>.</div>
       </div>
       <div class="card" id="editCard">
         <h2>Edit foto</h2>
@@ -336,13 +336,10 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
     </div>
     <div>
       <div class="card">
-        <button class="primary" id="btnPrint" style="width:100%">🖨️ Cetak (1x)</button>
+        <button class="primary" id="btnSave" style="width:100%">💾 Simpan &amp; Tampilkan QR</button>
+        <div id="msgSave" class="msg hidden"></div>
+        <div class="row"><button id="btnPrint" style="width:100%">🖨️ Cetak (1x)</button></div>
         <div id="msgAct" class="msg hidden"></div>
-
-        <label class="l" for="to">Atau kirim otomatis ke email</label>
-        <input type="email" id="to" placeholder="nama@contoh.com" autocomplete="email">
-        <div class="row"><button id="btnMail" class="primary">✉️ Kirim ke Email</button></div>
-        <div id="msgMail" class="msg hidden"></div>
       </div>
 
       <div class="card qrbox hidden" id="qrCard">
@@ -350,7 +347,7 @@ window.FRAMES = {"f1": {"label": "Neon Synthwave", "src": "data:image/webp;base6
         <h2 style="margin-top:12px">Scan untuk unduh foto</h2>
         <canvas id="qr"></canvas>
         <div class="code" id="codeDone"></div>
-        <div class="small">Arahkan kamera HP ke QR ini untuk membuka dan mengunduh foto.</div>
+        <div class="small">Arahkan kamera HP ke QR ini untuk membuka dan mengunduh foto. Foto juga sudah tersimpan di folder Drive.</div>
         <div id="msgQr" class="msg err hidden"></div>
       </div>
 
@@ -1008,7 +1005,7 @@ var QR = (function () {
     computeProc();
     drawComposite($('strip'));
     buildFramePicker();
-    msg('msgAct'); msg('msgMail');
+    msg('msgAct'); msg('msgSave');
   }
   function lockUI(){
     $('frameCard').classList.add('hidden'); $('editCard').classList.add('hidden');
@@ -1033,6 +1030,8 @@ var QR = (function () {
   }
   function showQr(r){
     $('qrCard').classList.remove('hidden'); $('rowNew').classList.remove('hidden');
+    const sb = $('btnSave'); sb.disabled = true; sb.textContent = '✓ Tersimpan di Drive';
+    try{ $('qrCard').scrollIntoView({ behavior:'smooth', block:'center' }); }catch(e){}
     QR.toCanvas(r.qrUrl, $('qr'), 8);
     $('codeDone').textContent = r.code;
     msg('msgQr', 'err', r.shared ? '' : 'Link foto belum bisa dibuka tamu (pengaturan berbagi Drive dibatasi). Hubungi admin.');
@@ -1055,7 +1054,7 @@ var QR = (function () {
     }
     clearTimeout(armTimer); S.printArmed = false;
     b.classList.remove('warn'); b.classList.add('primary');
-    setBtn(b, true, 'Memproses...'); setBtn($('btnMail'), true); msg('msgAct');
+    setBtn(b, true, 'Memproses...'); setBtn($('btnSave'), true); msg('msgAct');
     try{
       const r = await ensureCommitted();
       await api('claimPrint', { code:r.code });
@@ -1069,19 +1068,17 @@ var QR = (function () {
       msg('msgAct','err', e.message);
       if(/sudah dicetak/i.test(e.message)){ S.printed = true; b.textContent = '✓ Sudah dicetak'; }
       else setBtn(b, false, '');
-    }finally{ setBtn($('btnMail'), false); }
+    }finally{ if(!S.committed) setBtn($('btnSave'), false); }
   }
-  async function sendMail(){
-    const to = $('to').value.trim();
-    if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)){ msg('msgMail','err','Isi alamat email yang valid.'); return; }
-    setBtn($('btnMail'), true, 'Mengirim...'); setBtn($('btnPrint'), true); msg('msgMail','info','Menyimpan & mengirim email...');
+  async function doSave(){
+    const b = $('btnSave'); setBtn(b, true, 'Menyimpan...'); setBtn($('btnPrint'), true); msg('msgSave','info','Menyimpan ke Drive...');
     try{
-      const r = await ensureCommitted();
-      const x = await api('emailResult', { code:r.code, to:to });
-      msg('msgMail','ok','Terkirim ke ' + to + ' (' + x.sentCount + '/' + x.maxCount + ').');
-    }catch(e){ msg('msgMail','err','Gagal: ' + e.message); }
-    finally{
-      setBtn($('btnMail'), false, '');
+      await ensureCommitted();          // tampil QR + kunci foto
+      msg('msgSave','ok','Foto tersimpan di folder Drive.');
+    }catch(e){
+      msg('msgSave','err','Gagal menyimpan: ' + e.message);
+      setBtn(b, false, '');
+    }finally{
       if(!S.printed) setBtn($('btnPrint'), false);
     }
   }
@@ -1092,11 +1089,11 @@ var QR = (function () {
   function newSession(){
     S.raw = [null,null]; S.crop = [null,null]; S.mirror = [false,false]; S.shots = [null,null]; S.target = 0; S.n = 2;
     S.committed = null; S.printed = false; S.compositeUrl = null; S.frame = FRAME_KEYS[0];
-    disarmPrint(); setBtn($('btnPrint'), false, '');
+    disarmPrint(); setBtn($('btnPrint'), false, ''); setBtn($('btnSave'), false); $('btnSave').innerHTML = '💾 Simpan &amp; Tampilkan QR'; delete $('btnSave').dataset.l;
     $('frameCard').classList.remove('hidden'); $('editCard').classList.remove('hidden'); resetEdit(); $('qrCard').classList.add('hidden'); $('rowNew').classList.add('hidden');
     $('lockInfo').className = 'msg info';
-    $('lockInfo').innerHTML = 'Setelah dicetak atau dikirim ke email, foto otomatis tersimpan dan <b>tidak bisa diubah lagi</b>. Cetak hanya <b>1 kali</b>.';
-    $('to').value = ''; msg('msgAct'); msg('msgMail'); msg('msgCap');
+    $('lockInfo').innerHTML = 'Setelah disimpan atau dicetak, foto masuk ke folder Drive dan <b>tidak bisa diubah lagi</b>. Cetak hanya <b>1 kali</b>.';
+    msg('msgAct'); msg('msgSave'); msg('msgCap');
     refreshCapUI(); go(0);
   }
 
@@ -1122,8 +1119,7 @@ var QR = (function () {
   $('btnReview').onclick = toResult;
   $('btnBack2').onclick = () => { if(!S.committed) go(1); };
   $('btnPrint').onclick = doPrint;
-  $('btnMail').onclick = sendMail;
-  $('to').addEventListener('keydown', e => { if(e.key === 'Enter') sendMail(); });
+  $('btnSave').onclick = doSave;
   $('btnNew').onclick = newSession;
   window.addEventListener('pagehide', () => stopCam(true));
   go(0);
